@@ -8,8 +8,9 @@ planetary data. The viewer compares two baseline routes and animates the
 spacecraft and planets. Neither baseline meets the Jupiter/Saturn encounter
 requirements; they demonstrate the simulation pipeline, not a solved mission.
 
-General transfer and arrival-cost helpers are in development. A Lambert solver,
-launch-window search and a simulated Saturn capture mission are not yet implemented.
+The separate direct-transfer experiment uses a Lambert solver to target any
+other planet from Earth. It can check the flight with planetary gravity and
+try one course correction. The desktop viewer still uses the original baseline.
 
 ## Getting started
 
@@ -24,6 +25,24 @@ python3 -m venv .venv
 
 If you already have a project virtual environment, use it instead of creating
 another one. The UI dependency is optional when running simulations alone.
+
+### Try a direct transfer
+
+Run the Earth–Saturn example with a day-180 correction, or choose a different
+destination, departure date and flight duration.
+
+```sh
+.venv/bin/python -m experiments.direct_transfer --correction-day 180
+.venv/bin/python -m experiments.direct_transfer --destination Mars --departure 2031-08-13 --days 260
+```
+
+By default the experiment only estimates speeds and burn costs. Add
+`--propagate` to simulate an uncorrected flight. `--correction-day` checks both
+flights when the original misses. Add `--capture 200000 2000000` to the Saturn
+example to estimate insertion for those periapsis and apoapsis radii in km.
+The estimate uses the Lambert arrival speed. The simulated flight ends without
+a capture burn. The [model guide](docs/interplanetary_model.md#direct-transfers)
+explains the assumptions and measured example. Results print to the terminal.
 
 ### Generate the baseline results
 
@@ -86,14 +105,16 @@ settings to check convergence.
 | Path | Purpose |
 | --- | --- |
 | `experiments/interplanetary_baseline.py` | Main runnable simulation and output generation |
+| `experiments/direct_transfer.py` | Direct transfer, multi-body check and optional course correction |
 | `gravity_assist/ephemerides.py` | JPL planetary states and checked interpolation |
 | `gravity_assist/mission_definition.py` | Mission and encounter requirements |
 | `gravity_assist/mission_candidate.py` | Proposed burns and arrival time |
 | `gravity_assist/adaptive.py` | Adaptive spacecraft integration |
 | `gravity_assist/interplanetary.py` | Gravity and clearance checks |
 | `gravity_assist/evaluation.py` | Arrival and encounter measurements |
-| `gravity_assist/transfer.py` | Transfer preparation and Hohmann reference helpers, in development |
-| `gravity_assist/arrival.py` | Idealised flyby/insertion cost helpers, in development |
+| `gravity_assist/transfer.py` | Planetary endpoints, direct transfer and excess velocities |
+| `gravity_assist/lambert.py` | Prograde zero-revolution Lambert solver |
+| `gravity_assist/arrival.py` | Idealised flyby and orbit insertion costs |
 | `ui/` | Desktop viewer, local app launcher and viewer data checks |
 | `tests/` | Simulation and shared-model tests |
 | `legacy/` | Earlier fixed-step RK4 engine and Jupiter experiments |
@@ -136,10 +157,8 @@ Run the viewer's data-conversion checks separately:
 
 ## Next development
 
-The next step is a general targeted transfer calculation, with Earth to Saturn
-as an initial case. This will connect future planetary positions, estimate
-Earth departure demand and compare flyby versus orbit-insertion arrival costs.
-Launch-date and flight-duration searches will follow, then physically compatible
-Jupiter gravity assists and validation with the multi-body simulator.
+Next steps include targeting a specific arrival periapsis and simulating
+orbit insertion. Searching launch dates and flight durations and finding
+physically compatible Jupiter gravity assists remain open work.
 
 Monte Carlo uncertainty and stochastic disturbances remain later work.

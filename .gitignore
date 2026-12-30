@@ -16,3 +16,6 @@ venv/
 # Generated outputs
 outputs/
 *.png
+
+# Local Python practice
+/gravity_assist/python_practice.py

@@ -53,7 +53,10 @@ class JplEphemerisProvider:
         "https://naif.jpl.nasa.gov/pub/naif/generic_kernels/"
         "spk/planets/de432s.bsp"
     )
-    supported_bodies = ("sun", "earth", "jupiter", "saturn")
+    supported_bodies = {
+    "sun", "mercury", "venus", "earth", "mars",
+    "jupiter", "saturn", "uranus", "neptune"
+}
 
     def __init__(self, departure_epoch: datetime):
         if not isinstance(departure_epoch, datetime):

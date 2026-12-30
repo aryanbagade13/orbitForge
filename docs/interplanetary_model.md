@@ -1,8 +1,8 @@
 # Interplanetary propagation and evaluation
 
-The next search algorithm can call `assess_candidate()` to simulate one
-proposal and inspect its cost and constraint residuals. No interplanetary
-optimiser is implemented by this work.
+`assess_candidate()` simulates one proposal and reports cost and constraint
+residuals. The direct-transfer experiment uses it to check a single course
+correction at a specified time. Launch-window optimisation remains open.
 
 ## The execution path
 
@@ -202,10 +202,9 @@ definitions and ephemeris tables. There is no guarantee that a small set of
 correction burns can rescue the illustrative initial conditions above.
 
 
-## Transfer and arrival helpers in development
+## Direct transfers
 
-`gravity_assist/transfer.py` contains small calculations used to prepare a
-future targeted transfer:
+`gravity_assist/transfer.py` prepares Sun-relative states for a direct flight.
 
 - `heliocentric_state` subtracts the Sun's position and velocity from a body's
   state at the same time.
@@ -222,9 +221,37 @@ arrival burn) or `orbit_insertion` (the estimated braking cost). Distances are
 from the body's centre, not altitudes above its surface. Capture assumes an
 instantaneous burn at periapsis with aligned incoming and target velocities.
 
-These helpers are not yet wired into the baseline evaluator or desktop UI.
-A zero flyby burn is not a feasibility check, and an estimated capture cost is
-not a propagated bound orbit. A Lambert solver and launch-window search remain
-to be implemented. The provisional future-mission search range is departures
-in 2030–2035 with flight durations of 5–10 years; these are proposed bounds,
-not validated launch opportunities or a selected mission.
+`direct_transfer(provider, destination, flight_time_s)` solves a prograde,
+zero-revolution Lambert arc using solar gravity. Subtracting each planet's
+heliocentric velocity at its endpoint gives the outgoing and incoming excess
+velocity vectors. Earth C3 is the squared departure excess speed in km²/s².
+
+For propagation, `escape_from_parking_orbit` constructs the periapsis state of
+an Earth escape hyperbola aligned with the outgoing asymptote. It assumes a
+freely oriented, circular parking orbit at 300 km by default. The injection
+burn is reported separately because propagation starts immediately after it.
+See [planetary departure geometry](https://orbital-mechanics.space/interplanetary-maneuvers/planetary-departure-trajectory/).
+
+The direct-flight check includes the Sun and eight planets. Earth uses its
+centre, while Mars and the outer planets use system barycentres. The encounter
+test uses a 1,000,000 km arrival limit and screens against mean radii without
+additional altitude margins. It does not require a Jupiter encounter. The
+optional correction estimates the effect of changing each velocity component
+at the requested time. It aims halfway inside the arrival limit along the
+original offset and updates that single burn up to four times. The final
+flight is checked at the normal integration settings. A correction can fail
+or cross a clearance boundary. No minimum fuel cost is implied.
+
+### Saturn example
+
+Departing 2031-08-13 at midnight UTC for 2,192 days gives an estimated
+8.166 km/s injection from the example orbit. With `--correction-day 180`,
+the 52.36 m/s burn reduced the simulated arrival distance from 6,374,958 km
+to 597,507 km. Closest approach through arrival was 206,536 km. This test
+only establishes an encounter in the model. The separate insertion estimate
+uses the original Lambert excess speed and user-supplied radii, independent
+of the corrected trajectory. There is no ring model or simulated bound orbit.
+
+Both endpoints must lie inside DE432s coverage (roughly 1950–2050).
+Future UTC dates can trigger an ERFA “dubious year” warning because future
+leap seconds are unknown. The example uses the installed time tables.

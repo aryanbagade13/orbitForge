@@ -4,3 +4,4 @@ astropy>=7,<9
 jplephem>=2.22,<3
 pytest>=8,<10
 scipy>=1.15,<2
+lamberthub==1.0.0
